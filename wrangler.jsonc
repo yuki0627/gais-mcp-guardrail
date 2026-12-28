@@ -1,0 +1,11 @@
+{
+  // 既定: 最小Workers版。
+  // バインディングを一切使わないため、Durable Objects / Workers AI の権限が無いトークンでもデプロイできる。
+  // 履歴はインメモリ、疑似攻撃はルールベースで動作する。
+  "name": "gais-mcp-guardrail",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": { "enabled": true }
+}

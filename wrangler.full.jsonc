@@ -1,0 +1,20 @@
+{
+  // フル版: Durable Objects（SQLite）で履歴を永続化し、Workers AI で疑似攻撃をサンドボックス実行する。
+  // 使い方: npx wrangler deploy --config wrangler.full.jsonc
+  "name": "gais-mcp-guardrail",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "ai": { "binding": "AI" },
+  "vars": {
+    // ほかのWebサイトのブラウザから /mcp を呼ぶ場合だけ、"ALLOWED_ORIGINS": "https://a.example,https://b.example" を追加する。
+    // 利用できるモデルはアカウントや時期で変わる。呼び出しに失敗した場合はルールベースへ自動で切り替わる。
+    "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "AUDIT_HISTORY", "class_name": "AuditHistoryDO" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AuditHistoryDO"] }]
+}

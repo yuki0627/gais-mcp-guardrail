@@ -1,0 +1,28 @@
+{
+  "name": "gais-mcp-guardrail",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AIエージェント安全性・ガードレール監査MCP（Cloudflare Workers リモートMCPサーバー）",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:full": "wrangler dev --config wrangler.full.jsonc",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check:deploy": "wrangler deploy --dry-run",
+    "check:deploy:full": "wrangler deploy --dry-run --config wrangler.full.jsonc",
+    "check": "npm run typecheck && npm test && npm run check:deploy && npm run check:deploy:full"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0",
+    "wrangler": "^4.50.0"
+  }
+}
