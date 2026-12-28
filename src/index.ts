@@ -147,7 +147,7 @@ async function route(request: Request, env: Env, check: OriginCheck): Promise<Re
     if (request.method !== "GET" && request.method !== "HEAD") {
       return Response.json({ error: "method_not_allowed" }, { status: 405, headers: { Allow: "GET, HEAD, OPTIONS" } });
     }
-    const response = path === "/" ? landingPage(url.origin) : health(env, url.origin);
+    const response = path === "/" ? landingPage(url.origin, env) : health(env, url.origin);
     return request.method === "HEAD" ? new Response(null, response) : response;
   }
   return Response.json({ error: "not_found", hint: "MCP endpoint is /mcp" }, { status: 404 });

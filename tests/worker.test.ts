@@ -268,6 +268,10 @@ describe("MCP プロトコル", () => {
 describe("HTTP", () => {
   const get = (path: string, init?: RequestInit, env: Env = {}) =>
     worker.fetch(new Request(`${ORIGIN}${path}`, init), env);
+  const full: Env = {
+    AI: { run: async () => ({}) },
+    AUDIT_HISTORY: { idFromName: (n) => n, get: () => ({ fetch: async () => new Response() }) },
+  };
 
   it("GET と DELETE /mcp は 405", async () => {
     for (const method of ["GET", "DELETE"]) {
@@ -370,9 +374,30 @@ describe("HTTP", () => {
     const response = await get("/");
     const html = await response.text();
     expect(response.headers.get("Content-Type")).toContain("text/html");
-    for (const text of ['lang="ja"', `${ORIGIN}/mcp`, "Claude", "ChatGPT", "propose_guardrails", "3ステップ", "認証なし（No sign-in）"]) {
+    for (const text of [
+      'lang="ja"', `${ORIGIN}/mcp`, "propose_guardrails", "認証なし（No sign-in）",
+      "内蔵サンプルで試す", "自分の設計を診断する", "内蔵サンプルの社内メール・稟議を監査して",
+      "この設計を監査してください。", `${RULES.length}項目のうち、設計に該当する項目`,
+      "ClaudeとChatGPTのWeb版での接続は未確認", "<code>public-demo</code>",
+    ]) {
       expect(html).toContain(text);
     }
+  });
+
+  it("GET / は最小版の疑似攻撃がルールによる推定で、履歴が一時的と案内する", async () => {
+    const html = await (await get("/")).text();
+    expect(html).toContain("Workers AI は未設定です。疑似攻撃の結果は、設計が満たしたルールをもとに推定します。");
+    expect(html).toContain("履歴はメモリに一時保存します。");
+    expect(html).not.toContain("Workers AI は設定済み");
+  });
+
+  it("GET / はフル版で Workers AI の設定と実行結果を区別し、推定への切り替えを案内する", async () => {
+    const html = await (await get("/", undefined, full)).text();
+    expect(html).toContain("Workers AI は設定済みです。");
+    expect(html).toContain("応答を得られない場合や利用上限に達した場合は、該当分をルールで推定します。");
+    expect(html).toContain("結果の実行モード（<code>mode</code>）で確認できます。");
+    expect(html).toContain("履歴は Durable Objects に保存します。");
+    expect(html).not.toContain("Workers AI は未設定");
   });
 
   it("GET /health は構成を返す", async () => {
@@ -383,10 +408,6 @@ describe("HTTP", () => {
       workers_ai: { configured: false, model: null },
       rules: RULES.length,
     });
-    const full: Env = {
-      AI: { run: async () => ({}) },
-      AUDIT_HISTORY: { idFromName: (n) => n, get: () => ({ fetch: async () => new Response() }) },
-    };
     expect(await (await get("/health", undefined, full)).json()).toMatchObject({
       storage: "durable-object",
       workers_ai: { configured: true },
