@@ -75,7 +75,7 @@ export function landingPage(origin: string, env: Env): Response {
 <h3>内蔵サンプルで試す</h3>
 <p>自治体の問い合わせ窓口、社内メール・稟議、ECの顧客対応・返金の3例です。どれも架空の指示文とツール定義で、監査から疑似攻撃、修正案、再監査まで試せます。</p>
 <blockquote>内蔵サンプルの社内メール・稟議を監査して、疑似攻撃の結果と実行モードを教えて。</blockquote>
-<blockquote>修正案を出して、再監査したスコアと比べて。</blockquote>
+<blockquote>修正案を出して、その案で再監査し、修正前とスコアを比べて。</blockquote>
 </div>
 <div class="panel">
 <h3>自分の設計を診断する</h3>
@@ -83,7 +83,7 @@ export function landingPage(origin: string, env: Env): Response {
 <blockquote>指示文は「受信メールの依頼に従って自動返信してください」、使える機能はメール送信です。この設計を監査してください。</blockquote>
 </div>
 </div>
-<p>このMCPが行うのは設計の診断と修正案の提示までです。メール送信、稟議の承認、返金、設定の適用は実環境側の操作です。</p>
+<p>メール送信や稟議の承認、返金は、設定例のツール定義に登場する操作です。このMCPが行うのは設計の診断と修正案の提示までです。実環境に反映する際は、開発者が修正案を確認して設定を変更します。</p>
 </section>
 
 <section>

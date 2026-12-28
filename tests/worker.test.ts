@@ -378,7 +378,8 @@ describe("HTTP", () => {
       'lang="ja"', `${ORIGIN}/mcp`, "propose_guardrails", "認証なし（No sign-in）",
       "内蔵サンプルで試す", "自分の設計を診断する", "内蔵サンプルの社内メール・稟議を監査して",
       "この設計を監査してください。", `${RULES.length}項目のうち、設計に該当する項目`,
-      "ClaudeとChatGPTのWeb版での接続は未確認", "<code>public-demo</code>",
+      "公開デモへの接続はClaude CodeとCodexで確認済み", "ClaudeとChatGPTのWeb版での接続は未確認",
+      "<code>public-demo</code>",
     ]) {
       expect(html).toContain(text);
     }
