@@ -1,6 +1,6 @@
 # AIエージェント安全性・ガードレール監査MCP
 
-株式会社FeeMail
+作者　Yuki（個人制作）
 
 - 公開デモ <https://gais-mcp-guardrail.yuki0627.workers.dev/>
 - MCP 接続先 <https://gais-mcp-guardrail.yuki0627.workers.dev/mcp>
