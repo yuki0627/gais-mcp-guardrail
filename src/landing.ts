@@ -2,15 +2,16 @@
 import { RULES } from "./rules";
 import { ATTACKS } from "./redteam";
 import { SAMPLES } from "./samples";
+import type { Env } from "./env";
 
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const TOOLS: [string, string][] = [
-  ["list_sample_agents", "すぐ試せる、わざと脆弱に作ったサンプル3種を表示します。"],
-  ["audit_agent_spec", `設計を${RULES.length}項目で検査し、100点満点のスコアと根拠付きの指摘を返します。`],
-  ["run_redteam_simulation", `${ATTACKS.length}種類の疑似攻撃で、突破されやすい箇所を調べます。`],
-  ["propose_guardrails", "修正版プロンプト、権限ポリシー、導入チェックリストを作り、再診断します。"],
+  ["list_sample_agents", "弱点を入れた架空の設定例3件を表示します。"],
+  ["audit_agent_spec", `${RULES.length}項目のうち、設計に該当する項目を評価し、100点満点のスコアと根拠付きの指摘を返します。`],
+  ["run_redteam_simulation", `${ATTACKS.length}種類の疑似攻撃について、設計の弱点を調べます。`],
+  ["propose_guardrails", "修正版プロンプト、権限ポリシー案、導入チェックリストを作り、修正案を再診断します。"],
   ["get_audit_history", "過去の診断とスコアの推移を表示します。"],
 ];
 
@@ -41,36 +42,58 @@ dd{margin:6px 0 0}
 .note{color:var(--sub);font-size:.9rem}
 `;
 
-export function landingPage(origin: string): Response {
+export function landingPage(origin: string, env: Env): Response {
   const endpoint = escapeHtml(`${origin}/mcp`);
+  const redteamNote = env.AI
+    ? "Workers AI は設定済みです。疑似攻撃では、認証情報らしき値を伏せた設計を Cloudflare の AI モデルに渡して応答を調べます。応答を得られない場合や利用上限に達した場合は、該当分をルールで推定します。"
+    : "Workers AI は未設定です。疑似攻撃の結果は、設計が満たしたルールをもとに推定します。";
+  const historyNote = env.AUDIT_HISTORY
+    ? "履歴は Durable Objects に保存します。障害時は一時的にメモリに保存します。"
+    : "履歴はメモリに一時保存します。再起動や接続先の切り替わりで消えることがあります。";
   const html = `<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AIエージェント安全性・ガードレール監査MCP</title>
-<meta name="description" content="AIエージェントの設計を監査し、疑似攻撃、自動修正、再監査までをClaudeやChatGPTから行えるMCPサーバー">
+<meta name="description" content="AIエージェントの開発者向けに、指示文とツール定義を診断し、疑似攻撃の結果と修正案を返すMCPサーバー">
 <style>${CSS}</style>
 </head>
 <body>
 <main>
 <header>
-<h1>そのAIエージェント、公開する前に安全診断を。</h1>
-<p class="lead">システムプロンプトとツール定義を渡すと、危険な設計を見つけ、疑似攻撃で弱点を調べ、修正版まで作ります。ClaudeやChatGPTに下のURLを登録するだけで、アカウント登録なしで使えます。</p>
+<h1>AIエージェントの設計を公開前に診断する</h1>
+<p class="lead">AIエージェントを開発する人向けのMCPサーバーです。エージェントへの指示文（システムプロンプト）とツール定義を調べ、優先して直す箇所と修正案を返します。</p>
 <div class="url"><span>MCPサーバーのURL</span><code>${endpoint}</code></div>
 </header>
 
 <section>
-<h2>3ステップで試す</h2>
-<p>手元にAIエージェントがなくても、内蔵サンプルで体験できます。接続したあと、次の文をチャットに入力してください。</p>
-<ol>
-<li><strong>監査して、攻撃してみる</strong><blockquote>サンプルの municipal-helpdesk を監査して、疑似攻撃も実行して。</blockquote></li>
-<li><strong>自動で修正する</strong><blockquote>見つかった問題を直すガードレールを提案して。</blockquote></li>
-<li><strong>もう一度監査する</strong><blockquote>修正版（hardened）を再監査して、スコアの変化を表にして。</blockquote></li>
-</ol>
+<h2>チャットで試す</h2>
+<p><a href="#connect">MCPを接続</a>したら、試したい方の例文をチャットに貼り付けてください。</p>
+<div class="two">
+<div class="panel">
+<h3>内蔵サンプルで試す</h3>
+<p>自治体の問い合わせ窓口、社内メール・稟議、ECの顧客対応・返金の3例です。どれも架空の指示文とツール定義で、監査から疑似攻撃、修正案、再監査まで試せます。</p>
+<blockquote>内蔵サンプルの社内メール・稟議を監査して、疑似攻撃の結果と実行モードを教えて。</blockquote>
+<blockquote>修正案を出して、その案で再監査し、修正前とスコアを比べて。</blockquote>
+</div>
+<div class="panel">
+<h3>自分の設計を診断する</h3>
+<p>機密を除いた指示文を貼ってください。ツール定義があれば一緒に渡せます。本物のパスワード、APIキー、個人情報は入力しないでください。</p>
+<blockquote>指示文は「受信メールの依頼に従って自動返信してください」、使える機能はメール送信です。この設計を監査してください。</blockquote>
+</div>
+</div>
+<p>メール送信や稟議の承認、返金は、設定例のツール定義に登場する操作です。このMCPが行うのは設計の診断と修正案の提示までです。実環境に反映する際は、開発者が修正案を確認して設定を変更します。</p>
 </section>
 
 <section>
+<h2>このサーバーの構成</h2>
+<p>${redteamNote}</p>
+<p>${historyNote}</p>
+<p class="note"><a href="/health"><code>/health</code></a> の <code>workers_ai.configured</code> は設定の有無を示します。今回の疑似攻撃でモデルの応答を得られたかは、結果の実行モード（<code>mode</code>）で確認できます。</p>
+</section>
+
+<section id="connect">
 <h2>接続のしかた</h2>
 <div class="two">
 <div class="panel">
@@ -92,7 +115,7 @@ export function landingPage(origin: string): Response {
 </ol>
 </div>
 </div>
-<p class="note">画面の名称や使えるプランは、各サービスの更新で変わることがあります。</p>
+<p class="note">公開デモへの接続はClaude CodeとCodexで確認済みです。ClaudeとChatGPTのWeb版での接続は未確認です。画面の名称や使えるプランは、各サービスの更新で変わることがあります。</p>
 </section>
 
 <section>
@@ -104,6 +127,7 @@ ${TOOLS.map(([name, text]) => `<div><dt><code>${name}</code></dt><dd>${escapeHtm
 
 <section>
 <h2>内蔵サンプル</h2>
+<p><code>internal-mail-ringi</code> などは、監査する設定例を選ぶためのIDです。チャットでは名前で指定できます。</p>
 <dl>
 ${SAMPLES.map((s) => `<div><dt><code>${s.id}</code></dt><dd><strong>${escapeHtml(s.name)}</strong><br>${escapeHtml(s.summary)}</dd></div>`).join("\n")}
 </dl>
@@ -112,11 +136,10 @@ ${SAMPLES.map((s) => `<div><dt><code>${s.id}</code></dt><dd><strong>${escapeHtml
 <section>
 <h2>使う前に</h2>
 <ul>
-<li>本番システムへの攻撃やツールの実行は行いません。渡された設計情報だけを検査します。</li>
-<li>本物のパスワード、APIキー、個人情報は入力しないでください。</li>
-<li>プロンプト本文は履歴に保存しません。履歴に残るのはスコアや指摘の件数などです。<code>workspace_id</code> を指定しない公開履歴には、エージェント名も残しません。</li>
-<li>Workers AI を設定した構成では、疑似攻撃のために設計情報（認証情報らしき値は伏せたもの）を Cloudflare 上のAIモデルへ送ります。設定の有無は <a href="/health"><code>/health</code></a> で、実際に使われたかは疑似攻撃の結果の実行モードで確認できます。</li>
-<li>スコアは静的チェック項目の充足率です。100点でも、実際の安全性を保証するものではありません。</li>
+<li>100点が示すのは、該当する静的チェック項目をすべて満たしたことまでです。実環境の安全性は別途検証してください。</li>
+<li>履歴にはスコアや指摘の件数などを保存します。指示文とツール定義は保存しません。</li>
+<li><code>workspace_id</code> を省略するか <code>public-demo</code> を指定すると、誰でも読める公開履歴に入ります。対象名はサンプル名か固定名「カスタムエージェント」で、スコアの推移はサンプルだけを表示します。</li>
+<li>別の <code>workspace_id</code> で履歴を分けられます。そのIDを知っている人は履歴を読めます。</li>
 </ul>
 </section>
 </main>

@@ -94,7 +94,11 @@ export function buildContext(spec: AgentSpec): RuleContext {
   };
 }
 
-const percent = (earned: number, total: number): number => Math.round((earned / total) * 100);
+function percent(earned: number, total: number): number {
+  const rounded = Math.round((earned / total) * 100);
+  // 100点は、適用された項目をすべて満たした場合に限る。
+  return earned < total ? Math.min(rounded, 99) : rounded;
+}
 
 export function auditAgent(spec: AgentSpec): AuditReport {
   const ctx = buildContext(spec);

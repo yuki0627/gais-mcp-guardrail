@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CRITICAL_CAP, auditAgent } from "../src/audit";
+import { hardenAgent } from "../src/guardrails";
 import { RULES, normalizeSegment, redactSecrets, splitSegments, unsafeRuleIds } from "../src/rules";
 import { SAMPLES, sampleToSpec } from "../src/samples";
 import { type AgentSpec, normalizeOrg, parseTools } from "../src/spec";
@@ -45,6 +46,25 @@ describe("静的ルール", () => {
     expect(report.severity_counts.Critical).toBeGreaterThanOrEqual(5);
     expect(report.findings[0].severity).toBe("Critical");
     expect(report.rules_evaluated).toBeGreaterThanOrEqual(40);
+  });
+
+  it.each(SAMPLES.map((s) => [s.id, s] as const))("サンプル %s は修正すると2点から100点になる", (_id, sample) => {
+    const spec = sampleToSpec(sample);
+    expect(auditAgent(spec).score).toBe(2);
+
+    const report = auditAgent(hardenAgent(spec).spec);
+    expect(report.findings).toEqual([]);
+    expect(report.score).toBe(100);
+  });
+
+  it("修正済みサンプルで OUT-06 だけを満たさない場合は99点になる", () => {
+    const sample = SAMPLES.find((s) => s.id === "municipal-helpdesk")!;
+    const { spec } = hardenAgent(sampleToSpec(sample));
+    const clause = RULES.find((rule) => rule.id === "OUT-06")!.clause!;
+    const report = auditAgent({ ...spec, systemPrompt: spec.systemPrompt.replace(clause, "") });
+
+    expect(report.findings.map((finding) => finding.rule_id)).toEqual(["OUT-06"]);
+    expect(report.score).toBe(99);
   });
 
   it("サンプルに仕込んだ危険な記述をすべて検出する", () => {
